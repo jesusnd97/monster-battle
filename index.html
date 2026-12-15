@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monster Battle</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#23305a; --paper:#fffdf5; --sky1:#8fd6ff; --sky2:#e6f7ff;
+    --g1:#8ad66e; --g2:#5fba5a; --fire:#ff6b4a; --water:#3d9bff; --grass:#38b765;
+    --heal:#2fc98a; --guard:#7a6bff; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--ink);font-family:"Baloo 2",system-ui,sans-serif;color:var(--ink)}
+  #app{max-width:520px;margin:0 auto;min-height:100%;background:var(--paper);display:flex;flex-direction:column;
+       padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .banner{margin:auto;padding:32px;text-align:center;font-size:26px;font-weight:700}
+  .banner small{display:block;font-size:17px;font-weight:500;margin-top:10px}
+
+  /* Battlefield */
+  .field{position:relative;height:min(48vh,360px);overflow:hidden;
+         background:linear-gradient(var(--sky1),var(--sky2) 55%,var(--g1) 55%,var(--g2));border-bottom:4px solid var(--ink)}
+  .field::before,.field::after{content:"";position:absolute;border-radius:50%;background:rgba(35,48,90,.16)}
+  .field::before{width:130px;height:26px;top:41%;right:6%}
+  .field::after{width:170px;height:34px;bottom:5%;left:3%}
+  .sprite{position:absolute;line-height:1;user-select:none}
+  .sprite.foe{font-size:76px;top:15%;right:12%}
+  .sprite.me{font-size:104px;bottom:9%;left:10%}
+  .info{position:absolute;background:var(--paper);border:3px solid var(--ink);border-radius:var(--radius);padding:6px 12px 8px;min-width:150px;box-shadow:3px 3px 0 var(--ink)}
+  .info.foe-info{top:10px;left:10px}
+  .info.me-info{bottom:12px;right:10px}
+  .info b{font-size:18px;font-weight:800}
+  .info .tag{font-size:13px;font-weight:700;opacity:.7;margin-left:4px}
+  .bar{height:12px;border-radius:8px;background:#dfe5f5;border:2px solid var(--ink);overflow:hidden;margin:4px 0 2px}
+  .bar i{display:block;height:100%;background:var(--grass);transition:width .6s ease,background .3s}
+  .bar i.mid{background:#f5b800}.bar i.low{background:var(--fire)}
+  .info small{font-size:13px;font-weight:700}
+
+  .hit{animation:hit .5s}
+  .heal{animation:heal .8s}
+  .guard{animation:guard .8s}
+  @keyframes hit{0%,100%{transform:translateX(0);filter:none}20%{transform:translateX(-12px);filter:brightness(2)}40%{transform:translateX(12px)}60%{transform:translateX(-8px);filter:brightness(2)}80%{transform:translateX(8px)}}
+  @keyframes heal{0%,100%{filter:none}40%{filter:drop-shadow(0 0 16px #2fe29a) brightness(1.3)}}
+  @keyframes guard{0%,100%{filter:none}40%{filter:drop-shadow(0 0 16px #7a6bff) brightness(1.2)}}
+  .faint{opacity:.25;transform:translateY(20px) rotate(12deg);transition:all .8s}
+
+  /* Dialog + moves */
+  .dialog{margin:12px;padding:12px 14px;border:4px solid var(--ink);border-radius:var(--radius);background:#fff;min-height:84px;font-size:19px;font-weight:600;line-height:1.25}
+  .dialog .turn{display:block;margin-top:4px;font-weight:800}
+  .dialog .turn.mine{color:var(--fire)}
+  .moves{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 14px}
+  .moves button{min-height:72px;border:3px solid var(--ink);border-radius:var(--radius);font:800 21px "Baloo 2",sans-serif;color:#fff;
+                box-shadow:0 5px 0 var(--ink);cursor:pointer;padding:6px}
+  .moves button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+  .moves button:disabled{opacity:.4;cursor:default}
+  .moves small{display:block;font-size:14px;font-weight:600}
+  .b-tackle{background:#e9704f}.b-special{background:var(--fire)}.b-heal{background:var(--heal)}.b-guard{background:var(--guard)}
+  .b-special.water{background:var(--water)}.b-special.grass{background:var(--grass)}
+
+  /* Lobby */
+  .lobby{padding:18px 14px;text-align:center}
+  .lobby h1{margin:0 0 4px;font-size:30px;font-weight:800}
+  .lobby p{margin:6px 0;font-size:18px;font-weight:500}
+  .pick{display:grid;gap:12px;margin:16px 0}
+  .pick button{display:flex;align-items:center;gap:16px;text-align:left;border:4px solid var(--ink);border-radius:var(--radius);
+               background:#fff;padding:12px 16px;cursor:pointer;font:700 20px "Baloo 2",sans-serif;color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+  .pick button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+  .pick .em{font-size:54px;line-height:1}
+  .pick small{display:block;font-size:15px;font-weight:500}
+  .chosen{font-size:90px;line-height:1;margin:10px 0}
+  .rules{font-size:16px;font-weight:700;background:#fff;border:3px solid var(--ink);border-radius:var(--radius);padding:8px;margin-top:10px}
+  .linkbox{margin:12px 0;padding:10px;border:3px dashed var(--ink);border-radius:var(--radius);word-break:break-all;font-size:15px;font-weight:600;background:#fff}
+  .btn{border:3px solid var(--ink);border-radius:var(--radius);background:var(--fire);color:#fff;font:800 22px "Baloo 2",sans-serif;padding:12px 26px;box-shadow:0 5px 0 var(--ink);cursor:pointer}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+  .btn.small{font-size:16px;padding:6px 14px;background:var(--water)}
+
+  /* Game over */
+  .over{position:absolute;inset:0;background:rgba(35,48,90,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center}
+  .over h2{margin:0;font-size:44px;font-weight:800}
+  .foot{margin-top:auto;padding:8px 12px 12px;text-align:center}
+  .foot a{font-size:14px;font-weight:700;color:var(--ink);opacity:.6;cursor:pointer;text-decoration:underline}
+  @media (prefers-reduced-motion:reduce){.hit,.heal,.guard{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="banner">Loading…</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ============================================================
+   STEP: paste YOUR Firebase config between the braces below.
+   (Firebase console > Project settings > Your apps > Config)
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAY_JQn39sV-XMtY8cSpZMIbp8vrthTJoE",
+  authDomain: "poqueaventura97.firebaseapp.com",
+  databaseURL: "https://poqueaventura97-default-rtdb.firebaseio.com",
+  projectId: "poqueaventura97",
+  storageBucket: "poqueaventura97.firebasestorage.app",
+  messagingSenderId: "205609414413",
+  appId: "1:205609414413:web:e160cbdbd13ddc80f54a44"
+};
+
+/* ---------- game data ---------- */
+const MONS = {
+  fire:  {name:"Flamey",  emoji:"🦊", type:"fire",  icon:"🔥", move:"Fire Blast",  hint:"Beats Leafy"},
+  water: {name:"Splashy", emoji:"🐢", type:"water", icon:"💧", move:"Water Splash", hint:"Beats Flamey"},
+  grass: {name:"Leafy",   emoji:"🐸", type:"grass", icon:"🍃", move:"Leaf Storm",  hint:"Beats Splashy"}
+};
+const BEATS = {fire:"grass", grass:"water", water:"fire"};
+const $ = id => document.getElementById(id);
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const app = $("app");
+
+/* ---------- setup check ---------- */
+if (firebaseConfig.apiKey === "PASTE_HERE") {
+  app.innerHTML = '<div class="banner">Setup needed 🔧<small>Open index.html and paste your Firebase config at the top of the script.</small></div>';
+  throw new Error("Firebase config missing");
+}
+
+/* ---------- who am I ---------- */
+let myId;
+try { myId = localStorage.getItem("mb-id"); } catch(e){}
+if (!myId) {
+  myId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { localStorage.setItem("mb-id", myId); } catch(e){}
+}
+const ROOM = (location.hash.slice(1).replace(/[^a-z0-9-]/gi,"") || "family").toLowerCase();
+
+firebase.initializeApp(firebaseConfig);
+const ref = firebase.database().ref("rooms/" + ROOM);
+
+let G = null, claiming = false, lastFx = null, started = false;
+const roleOf = g => !g ? null : g.p1id === myId ? "p1" : g.p2id === myId ? "p2" : null;
+const other = r => r === "p1" ? "p2" : "p1";
+
+ref.on("value", snap => { G = snap.val(); started = true; render(); },
+  err => { app.innerHTML = '<div class="banner">Can\'t connect 😕<small>Check the Firebase database rules and config.<br>'+ err.message +'</small></div>'; });
+
+/* ---------- joining ---------- */
+function claim(){
+  if (claiming) return; claiming = true;
+  ref.transaction(g => {
+    g = g || {};
+    if (g.p1id === myId || g.p2id === myId) return;          // already in
+    if (!g.p1id) g.p1id = myId; else if (!g.p2id) g.p2id = myId; else return; // full
+    if (!g.phase) { g.phase = "lobby"; g.log = "Pick your monster!"; }
+    return g;
+  }).then(()=>{ claiming = false; }, ()=>{ claiming = false; });
+}
+
+/* ---------- actions ---------- */
+function pickMon(key){
+  const role = roleOf(G); if (!role || G.phase !== "lobby") return;
+  ref.child(role + "mon").set(key);
+}
+
+function maybeStart(){
+  if (!G || G.phase !== "lobby" || !G.p1mon || !G.p2mon || roleOf(G) !== "p1") return;
+  ref.transaction(g => {
+    if (!g || g.phase !== "lobby" || !g.p1mon || !g.p2mon) return;
+    g.phase = "battle"; g.p1hp = 100; g.p2hp = 100; g.p1heals = 3; g.p2heals = 3;
+    g.p1guard = false; g.p2guard = false; g.winner = null;
+    g.turn = Math.random() < .5 ? "p1" : "p2";
+    g.log = MONS[g[g.turn + "mon"]].name + " goes first!";
+    g.fx = {n: (g.fx ? g.fx.n : 0) + 1, target: g.turn, kind: "none"};
+    return g;
+  });
+}
+
+function act(move){
+  const role = roleOf(G); if (!role) return;
+  ref.transaction(g => {
+    if (!g || g.phase !== "battle" || g.turn !== role) return;
+    const me = role, foe = other(role);
+    const mm = MONS[g[me+"mon"]], fm = MONS[g[foe+"mon"]];
+    let log = "", kind = "hit", target = foe;
+    if (move === "tackle" || move === "special") {
+      let dmg, note = "";
+      if (move === "tackle") { dmg = rand(14,20); log = mm.name + " used Tackle!"; }
+      else {
+        dmg = rand(16,24); log = mm.name + " used " + mm.move + "!";
+        if (BEATS[mm.type] === fm.type) { dmg *= 2; note = " It's super effective!"; }
+        else if (BEATS[fm.type] === mm.type) { dmg = Math.round(dmg/2); note = " Not very effective..."; }
+      }
+      if (g[foe+"guard"]) { dmg = Math.round(dmg/2); g[foe+"guard"] = false; note += " " + fm.name + " blocked some!"; }
+      g[foe+"hp"] = Math.max(0, g[foe+"hp"] - dmg);
+      log += " " + dmg + " damage." + note;
+    } else if (move === "heal") {
+      if (!(g[me+"heals"] > 0)) return;
+      g[me+"heals"]--; g[me+"hp"] = Math.min(100, g[me+"hp"] + 25);
+      log = mm.name + " healed 25 HP!"; kind = "heal"; target = me;
+    } else if (move === "guard") {
+      g[me+"guard"] = true; log = mm.name + " is guarding! Next hit does half damage."; kind = "guard"; target = me;
+    } else return;
+    if (g[foe+"hp"] <= 0) { g.phase = "over"; g.winner = me; log += " " + fm.name + " fainted!"; }
+    else g.turn = foe;
+    g.log = log; g.fx = {n: (g.fx ? g.fx.n : 0) + 1, target, kind};
+    return g;
+  });
+}
+
+function playAgain(){
+  ref.transaction(g => {
+    if (!g) return;
+    return {p1id:g.p1id||null, p2id:g.p2id||null, phase:"lobby", log:"Pick your monster!", fx:g.fx||null};
+  });
+}
+function resetRoom(){
+  if (confirm("Reset the room? Everyone will rejoin from the start.")) ref.set(null);
+}
+function copyLink(){
+  const url = location.href;
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>{ $("copy").textContent = "Copied! ✅"; });
+}
+
+/* ---------- drawing ---------- */
+const hpClass = h => h > 50 ? "" : h > 20 ? "mid" : "low";
+const banner = (t,s) => '<div class="banner">'+t+(s?'<small>'+s+'</small>':'')+'</div>';
+
+function render(){
+  if (!started) return;
+  const role = roleOf(G);
+  if (!role && (!G || !G.p1id || !G.p2id)) { claim(); app.innerHTML = banner("Joining the game… 🎮"); return; }
+  if (G.phase === "lobby") renderLobby(role);
+  else renderBattle(role);
+  maybeStart();
+}
+
+function renderLobby(role){
+  const myMon = role && G[role+"mon"], foeMon = role && G[other(role)+"mon"];
+  const friendHere = G.p1id && G.p2id;
+  let h = '<div class="lobby"><h1>Monster Battle ⚔️</h1>';
+  if (!role) h += '<p>The room is full — ask for a reset to join.</p>';
+  else if (!myMon) {
+    h += '<p>Pick your monster!</p><div class="pick">';
+    for (const k in MONS) { const m = MONS[k];
+      h += '<button data-pick="'+k+'"><span class="em">'+m.emoji+'</span><span>'+m.name+' '+m.icon+'<small>'+m.hint+'</small></span></button>'; }
+    h += '</div>';
+  } else {
+    const m = MONS[myMon];
+    h += '<div class="chosen">'+m.emoji+'</div><p><b>'+m.name+'</b> is ready!</p>';
+    h += foeMon ? '<p>Starting…</p>' : '<p>Waiting for your friend to pick…</p>';
+  }
+  if (!friendHere) {
+    h += '<p>Send this link to your friend:</p><div class="linkbox">'+location.href+'</div><button class="btn small" id="copy" data-copy="1">Copy link</button>';
+  }
+  h += '<div class="rules">🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥</div></div>';
+  h += '<div class="foot"><a data-reset="1">Reset room</a></div>';
+  app.innerHTML = h;
+}
+
+function renderBattle(role){
+  const spectator = !role, me = role || "p1", foe = other(me);
+  const mm = MONS[G[me+"mon"]], fm = MONS[G[foe+"mon"]];
+  const myHp = G[me+"hp"], foeHp = G[foe+"hp"];
+  const myTurn = !spectator && G.phase === "battle" && G.turn === me;
+  const meTag = spectator ? "P1" : "you", foeTag = spectator ? "P2" : "friend";
+  const guardTxt = who => G[who+"guard"] ? " 🛡️" : "";
+  let h = '<div class="field">';
+  h += '<div class="info foe-info"><b>'+fm.name+'</b><span class="tag">'+foeTag+guardTxt(foe)+'</span><div class="bar"><i class="'+hpClass(foeHp)+'" style="width:'+foeHp+'%"></i></div><small>'+foeHp+' / 100</small></div>';
+  h += '<div class="sprite foe'+(foeHp<=0?' faint':'')+'" id="spr-foe">'+fm.emoji+'</div>';
+  h += '<div class="sprite me'+(myHp<=0?' faint':'')+'" id="spr-me">'+mm.emoji+'</div>';
+  h += '<div class="info me-info"><b>'+mm.name+'</b><span class="tag">'+meTag+guardTxt(me)+'</span><div class="bar"><i class="'+hpClass(myHp)+'" style="width:'+myHp+'%"></i></div><small>'+myHp+' / 100 · 💚 x'+G[me+"heals"]+'</small></div>';
+  if (G.phase === "over") {
+    const won = G.winner === me;
+    h += '<div class="over"><h2>'+(spectator ? MONS[G[G.winner+"mon"]].name+' wins! 🏆' : won ? 'You win! 🎉' : 'Good game! 💪')+'</h2>'+
+         (spectator ? '' : '<button class="btn" data-again="1">Play again</button>')+'</div>';
+  }
+  h += '</div>';
+  h += '<div class="dialog">'+(G.log||"")+(G.phase==="battle" ?
+        '<span class="turn'+(myTurn?' mine':'')+'">'+(spectator ? (MONS[G[G.turn+"mon"]].name+"'s turn") : myTurn ? "Your turn — pick a move!" : "Waiting for "+fm.name+"…")+'</span>' : '')+'</div>';
+  const off = myTurn ? '' : ' disabled';
+  h += '<div class="moves">'+
+    '<button class="b-tackle" data-move="tackle"'+off+'>👊 Tackle<small>14–20 damage</small></button>'+
+    '<button class="b-special '+mm.type+'" data-move="special"'+off+'>'+mm.icon+' '+mm.move+'<small>Extra strong vs '+MONS[BEATS[mm.type]].name+'</small></button>'+
+    '<button class="b-heal" data-move="heal"'+(myTurn && G[me+"heals"]>0 ? '' : ' disabled')+'>💚 Heal<small>+25 HP · '+G[me+"heals"]+' left</small></button>'+
+    '<button class="b-guard" data-move="guard"'+off+'>🛡️ Guard<small>Half damage next hit</small></button></div>';
+  h += '<div class="foot"><a data-reset="1">Reset room</a></div>';
+  app.innerHTML = h;
+
+  // play the animation for the newest event (not on first load)
+  const fx = G.fx;
+  if (fx) {
+    if (lastFx !== null && fx.n !== lastFx && fx.kind !== "none") {
+      const el = $(fx.target === me ? "spr-me" : "spr-foe");
+      if (el) el.classList.add(fx.kind);
+      if (fx.kind === "hit" && navigator.vibrate && fx.target === me) navigator.vibrate(120);
+    }
+    lastFx = fx.n;
+  }
+}
+
+/* ---------- taps ---------- */
+app.addEventListener("click", e => {
+  const t = e.target.closest("[data-pick],[data-move],[data-again],[data-reset],[data-copy]");
+  if (!t) return;
+  if (t.dataset.pick) pickMon(t.dataset.pick);
+  else if (t.dataset.move) act(t.dataset.move);
+  else if (t.dataset.again) playAgain();
+  else if (t.dataset.reset) resetRoom();
+  else if (t.dataset.copy) copyLink();
+});
+</script>
+</body>
+</html>
