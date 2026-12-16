@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Monster Battle</title>
+<title>Batalla de Monstruos</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -84,7 +84,7 @@
 </style>
 </head>
 <body>
-<div id="app"><div class="banner">Loading…</div></div>
+<div id="app"><div class="banner">Cargando…</div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -105,9 +105,9 @@ const firebaseConfig = {
 
 /* ---------- game data ---------- */
 const MONS = {
-  fire:  {name:"Flamey",  emoji:"🦊", type:"fire",  icon:"🔥", move:"Fire Blast",  hint:"Beats Leafy"},
-  water: {name:"Splashy", emoji:"🐢", type:"water", icon:"💧", move:"Water Splash", hint:"Beats Flamey"},
-  grass: {name:"Leafy",   emoji:"🐸", type:"grass", icon:"🍃", move:"Leaf Storm",  hint:"Beats Splashy"}
+  fire:  {name:"Charmander", emoji:'<img src="charmander.png" style="height:1em">', type:"fire",  icon:"🔥", move:"Lanzallamas",       hint:"Gana a Bulbasor"},
+  water: {name:"Picachu",    emoji:'<img src="Picachu.png" style="height:1em">',    type:"water", icon:"💧", move:"Chorro de Agua",    hint:"Gana a Charmander"},
+  grass: {name:"Bulbasor",   emoji:'<img src="bulbasor.png" style="height:1em">',    type:"grass", icon:"🍃", move:"Tormenta de Hojas", hint:"Gana a Picachu"}
 };
 const BEATS = {fire:"grass", grass:"water", water:"fire"};
 const $ = id => document.getElementById(id);
@@ -116,7 +116,7 @@ const app = $("app");
 
 /* ---------- setup check ---------- */
 if (firebaseConfig.apiKey === "PASTE_HERE") {
-  app.innerHTML = '<div class="banner">Setup needed 🔧<small>Open index.html and paste your Firebase config at the top of the script.</small></div>';
+  app.innerHTML = '<div class="banner">Falta configurar 🔧<small>Abre index.html y pega tu configuración de Firebase al inicio del script.</small></div>';
   throw new Error("Firebase config missing");
 }
 
@@ -137,7 +137,7 @@ const roleOf = g => !g ? null : g.p1id === myId ? "p1" : g.p2id === myId ? "p2" 
 const other = r => r === "p1" ? "p2" : "p1";
 
 ref.on("value", snap => { G = snap.val(); started = true; render(); },
-  err => { app.innerHTML = '<div class="banner">Can\'t connect 😕<small>Check the Firebase database rules and config.<br>'+ err.message +'</small></div>'; });
+  err => { app.innerHTML = '<div class="banner">No se pudo conectar 😕<small>Revisa las reglas y la configuración de Firebase.<br>'+ err.message +'</small></div>'; });
 
 /* ---------- joining ---------- */
 function claim(){
@@ -146,7 +146,7 @@ function claim(){
     g = g || {};
     if (g.p1id === myId || g.p2id === myId) return;          // already in
     if (!g.p1id) g.p1id = myId; else if (!g.p2id) g.p2id = myId; else return; // full
-    if (!g.phase) { g.phase = "lobby"; g.log = "Pick your monster!"; }
+    if (!g.phase) { g.phase = "lobby"; g.log = "¡Elige tu monstruo!"; }
     return g;
   }).then(()=>{ claiming = false; }, ()=>{ claiming = false; });
 }
@@ -164,7 +164,7 @@ function maybeStart(){
     g.phase = "battle"; g.p1hp = 100; g.p2hp = 100; g.p1heals = 3; g.p2heals = 3;
     g.p1guard = false; g.p2guard = false; g.winner = null;
     g.turn = Math.random() < .5 ? "p1" : "p2";
-    g.log = MONS[g[g.turn + "mon"]].name + " goes first!";
+    g.log = "¡Empieza " + MONS[g[g.turn + "mon"]].name + "!";
     g.fx = {n: (g.fx ? g.fx.n : 0) + 1, target: g.turn, kind: "none"};
     return g;
   });
@@ -179,23 +179,23 @@ function act(move){
     let log = "", kind = "hit", target = foe;
     if (move === "tackle" || move === "special") {
       let dmg, note = "";
-      if (move === "tackle") { dmg = rand(14,20); log = mm.name + " used Tackle!"; }
+      if (move === "tackle") { dmg = rand(14,20); log = "¡" + mm.name + " usó Placaje!"; }
       else {
-        dmg = rand(16,24); log = mm.name + " used " + mm.move + "!";
-        if (BEATS[mm.type] === fm.type) { dmg *= 2; note = " It's super effective!"; }
-        else if (BEATS[fm.type] === mm.type) { dmg = Math.round(dmg/2); note = " Not very effective..."; }
+        dmg = rand(16,24); log = "¡" + mm.name + " usó " + mm.move + "!";
+        if (BEATS[mm.type] === fm.type) { dmg *= 2; note = " ¡Es muy eficaz!"; }
+        else if (BEATS[fm.type] === mm.type) { dmg = Math.round(dmg/2); note = " Poco eficaz..."; }
       }
-      if (g[foe+"guard"]) { dmg = Math.round(dmg/2); g[foe+"guard"] = false; note += " " + fm.name + " blocked some!"; }
+      if (g[foe+"guard"]) { dmg = Math.round(dmg/2); g[foe+"guard"] = false; note += " " + fm.name + " bloqueó parte del golpe!"; }
       g[foe+"hp"] = Math.max(0, g[foe+"hp"] - dmg);
-      log += " " + dmg + " damage." + note;
+      log += " " + dmg + " de daño." + note;
     } else if (move === "heal") {
       if (!(g[me+"heals"] > 0)) return;
       g[me+"heals"]--; g[me+"hp"] = Math.min(100, g[me+"hp"] + 25);
-      log = mm.name + " healed 25 HP!"; kind = "heal"; target = me;
+      log = "¡" + mm.name + " recuperó 25 PS!"; kind = "heal"; target = me;
     } else if (move === "guard") {
-      g[me+"guard"] = true; log = mm.name + " is guarding! Next hit does half damage."; kind = "guard"; target = me;
+      g[me+"guard"] = true; log = "¡" + mm.name + " se defiende! El próximo golpe hará la mitad de daño."; kind = "guard"; target = me;
     } else return;
-    if (g[foe+"hp"] <= 0) { g.phase = "over"; g.winner = me; log += " " + fm.name + " fainted!"; }
+    if (g[foe+"hp"] <= 0) { g.phase = "over"; g.winner = me; log += " ¡" + fm.name + " se debilitó!"; }
     else g.turn = foe;
     g.log = log; g.fx = {n: (g.fx ? g.fx.n : 0) + 1, target, kind};
     return g;
@@ -205,15 +205,15 @@ function act(move){
 function playAgain(){
   ref.transaction(g => {
     if (!g) return;
-    return {p1id:g.p1id||null, p2id:g.p2id||null, phase:"lobby", log:"Pick your monster!", fx:g.fx||null};
+    return {p1id:g.p1id||null, p2id:g.p2id||null, phase:"lobby", log:"¡Elige tu monstruo!", fx:g.fx||null};
   });
 }
 function resetRoom(){
-  if (confirm("Reset the room? Everyone will rejoin from the start.")) ref.set(null);
+  if (confirm("¿Reiniciar la sala? Todos volverán a empezar.")) ref.set(null);
 }
 function copyLink(){
   const url = location.href;
-  if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>{ $("copy").textContent = "Copied! ✅"; });
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(()=>{ $("copy").textContent = "¡Copiado! ✅"; });
 }
 
 /* ---------- drawing ---------- */
@@ -223,7 +223,7 @@ const banner = (t,s) => '<div class="banner">'+t+(s?'<small>'+s+'</small>':'')+'
 function render(){
   if (!started) return;
   const role = roleOf(G);
-  if (!role && (!G || !G.p1id || !G.p2id)) { claim(); app.innerHTML = banner("Joining the game… 🎮"); return; }
+  if (!role && (!G || !G.p1id || !G.p2id)) { claim(); app.innerHTML = banner("Entrando al juego… 🎮"); return; }
   if (G.phase === "lobby") renderLobby(role);
   else renderBattle(role);
   maybeStart();
@@ -232,23 +232,23 @@ function render(){
 function renderLobby(role){
   const myMon = role && G[role+"mon"], foeMon = role && G[other(role)+"mon"];
   const friendHere = G.p1id && G.p2id;
-  let h = '<div class="lobby"><h1>Monster Battle ⚔️</h1>';
-  if (!role) h += '<p>The room is full — ask for a reset to join.</p>';
+  let h = '<div class="lobby"><h1>Batalla de Monstruos ⚔️</h1>';
+  if (!role) h += '<p>La sala está llena — pide reiniciar para entrar.</p>';
   else if (!myMon) {
-    h += '<p>Pick your monster!</p><div class="pick">';
+    h += '<p>¡Elige tu monstruo!</p><div class="pick">';
     for (const k in MONS) { const m = MONS[k];
       h += '<button data-pick="'+k+'"><span class="em">'+m.emoji+'</span><span>'+m.name+' '+m.icon+'<small>'+m.hint+'</small></span></button>'; }
     h += '</div>';
   } else {
     const m = MONS[myMon];
-    h += '<div class="chosen">'+m.emoji+'</div><p><b>'+m.name+'</b> is ready!</p>';
-    h += foeMon ? '<p>Starting…</p>' : '<p>Waiting for your friend to pick…</p>';
+    h += '<div class="chosen">'+m.emoji+'</div><p><b>'+m.name+'</b> ¡está listo!</p>';
+    h += foeMon ? '<p>Empezando…</p>' : '<p>Esperando a que tu amigo elija…</p>';
   }
   if (!friendHere) {
-    h += '<p>Send this link to your friend:</p><div class="linkbox">'+location.href+'</div><button class="btn small" id="copy" data-copy="1">Copy link</button>';
+    h += '<p>Manda este enlace a tu amigo:</p><div class="linkbox">'+location.href+'</div><button class="btn small" id="copy" data-copy="1">Copiar enlace</button>';
   }
   h += '<div class="rules">🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥</div></div>';
-  h += '<div class="foot"><a data-reset="1">Reset room</a></div>';
+  h += '<div class="foot"><a data-reset="1">Reiniciar sala</a></div>';
   app.innerHTML = h;
 }
 
@@ -257,7 +257,7 @@ function renderBattle(role){
   const mm = MONS[G[me+"mon"]], fm = MONS[G[foe+"mon"]];
   const myHp = G[me+"hp"], foeHp = G[foe+"hp"];
   const myTurn = !spectator && G.phase === "battle" && G.turn === me;
-  const meTag = spectator ? "P1" : "you", foeTag = spectator ? "P2" : "friend";
+  const meTag = spectator ? "J1" : "tú", foeTag = spectator ? "J2" : "amigo";
   const guardTxt = who => G[who+"guard"] ? " 🛡️" : "";
   let h = '<div class="field">';
   h += '<div class="info foe-info"><b>'+fm.name+'</b><span class="tag">'+foeTag+guardTxt(foe)+'</span><div class="bar"><i class="'+hpClass(foeHp)+'" style="width:'+foeHp+'%"></i></div><small>'+foeHp+' / 100</small></div>';
@@ -266,19 +266,19 @@ function renderBattle(role){
   h += '<div class="info me-info"><b>'+mm.name+'</b><span class="tag">'+meTag+guardTxt(me)+'</span><div class="bar"><i class="'+hpClass(myHp)+'" style="width:'+myHp+'%"></i></div><small>'+myHp+' / 100 · 💚 x'+G[me+"heals"]+'</small></div>';
   if (G.phase === "over") {
     const won = G.winner === me;
-    h += '<div class="over"><h2>'+(spectator ? MONS[G[G.winner+"mon"]].name+' wins! 🏆' : won ? 'You win! 🎉' : 'Good game! 💪')+'</h2>'+
-         (spectator ? '' : '<button class="btn" data-again="1">Play again</button>')+'</div>';
+    h += '<div class="over"><h2>'+(spectator ? '¡Gana '+MONS[G[G.winner+"mon"]].name+'! 🏆' : won ? '¡Ganaste! 🎉' : '¡Buen juego! 💪')+'</h2>'+
+         (spectator ? '' : '<button class="btn" data-again="1">Jugar otra vez</button>')+'</div>';
   }
   h += '</div>';
   h += '<div class="dialog">'+(G.log||"")+(G.phase==="battle" ?
-        '<span class="turn'+(myTurn?' mine':'')+'">'+(spectator ? (MONS[G[G.turn+"mon"]].name+"'s turn") : myTurn ? "Your turn — pick a move!" : "Waiting for "+fm.name+"…")+'</span>' : '')+'</div>';
+        '<span class="turn'+(myTurn?' mine':'')+'">'+(spectator ? ("Turno de "+MONS[G[G.turn+"mon"]].name) : myTurn ? "¡Tu turno! Elige un movimiento" : "Esperando a "+fm.name+"…")+'</span>' : '')+'</div>';
   const off = myTurn ? '' : ' disabled';
   h += '<div class="moves">'+
-    '<button class="b-tackle" data-move="tackle"'+off+'>👊 Tackle<small>14–20 damage</small></button>'+
-    '<button class="b-special '+mm.type+'" data-move="special"'+off+'>'+mm.icon+' '+mm.move+'<small>Extra strong vs '+MONS[BEATS[mm.type]].name+'</small></button>'+
-    '<button class="b-heal" data-move="heal"'+(myTurn && G[me+"heals"]>0 ? '' : ' disabled')+'>💚 Heal<small>+25 HP · '+G[me+"heals"]+' left</small></button>'+
-    '<button class="b-guard" data-move="guard"'+off+'>🛡️ Guard<small>Half damage next hit</small></button></div>';
-  h += '<div class="foot"><a data-reset="1">Reset room</a></div>';
+    '<button class="b-tackle" data-move="tackle"'+off+'>👊 Placaje<small>14–20 de daño</small></button>'+
+    '<button class="b-special '+mm.type+'" data-move="special"'+off+'>'+mm.icon+' '+mm.move+'<small>Muy fuerte contra '+MONS[BEATS[mm.type]].name+'</small></button>'+
+    '<button class="b-heal" data-move="heal"'+(myTurn && G[me+"heals"]>0 ? '' : ' disabled')+'>💚 Curar<small>+25 PS · quedan '+G[me+"heals"]+'</small></button>'+
+    '<button class="b-guard" data-move="guard"'+off+'>🛡️ Defender<small>Mitad de daño al próximo golpe</small></button></div>';
+  h += '<div class="foot"><a data-reset="1">Reiniciar sala</a></div>';
   app.innerHTML = h;
 
   // play the animation for the newest event (not on first load)
@@ -306,3 +306,5 @@ app.addEventListener("click", e => {
 </script>
 </body>
 </html>
+
+
