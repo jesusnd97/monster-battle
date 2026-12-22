@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Explorar el Mundo</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;background:#23305a;font-family:"Baloo 2",system-ui,sans-serif;color:#23305a;overscroll-behavior:none}
+  #app{max-width:520px;margin:0 auto;height:100%;background:#fffdf5;display:flex;flex-direction:column;
+       padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .top{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-weight:800;font-size:19px}
+  .top a{font-size:15px;font-weight:700;color:#23305a}
+  #view{flex:1;min-height:0;position:relative;border-top:4px solid #23305a;border-bottom:4px solid #23305a;background:#5fba5a}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #toast{position:absolute;left:10px;right:10px;top:10px;display:none;background:#fff;border:3px solid #23305a;border-radius:16px;
+         padding:8px 12px;font-weight:700;font-size:17px;text-align:center}
+  .pad{display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,72px);gap:8px;justify-content:center;padding:12px 0 6px}
+  .pad button{border:3px solid #23305a;border-radius:16px;background:#ffd23f;color:#23305a;font-size:30px;
+              box-shadow:0 5px 0 #23305a;touch-action:none;cursor:pointer}
+  .pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #23305a}
+  .u{grid-column:2;grid-row:1}.l{grid-column:1;grid-row:2}.d{grid-column:2;grid-row:2}.r{grid-column:3;grid-row:2}
+  .foot{text-align:center;padding-bottom:8px}
+  .foot a{font-size:14px;font-weight:700;opacity:.6;text-decoration:underline;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top"><span id="who">Entrando…</span></div>
+  <div id="view"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <div class="pad">
+    <button class="u" data-d="u">⬆️</button><button class="l" data-d="l">⬅️</button>
+    <button class="d" data-d="d">⬇️</button><button class="r" data-d="r">➡️</button>
+  </div>
+  <div class="foot"><a id="reset">Reiniciar sala</a></div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAY_JQn39sV-XMtY8cSpZMIbp8vrthTJoE",
+  authDomain: "poqueaventura97.firebaseapp.com",
+  databaseURL: "https://poqueaventura97-default-rtdb.firebaseio.com",
+  projectId: "poqueaventura97",
+  storageBucket: "poqueaventura97.firebasestorage.app",
+  messagingSenderId: "205609414413",
+  appId: "1:205609414413:web:e160cbdbd13ddc80f54a44"
+};
+
+/* ---- easy settings: change these to customize ---- */
+const SLOTS  = ["p1","p2","p3"];
+const CHARS  = ["🧙‍♂️","🧒","👩"];            // one character per player (swap for any emoji)
+const NAMES  = ["Jugador 1","Jugador 2","Jugador 3"];
+const SPAWN  = [[3,3],[4,3],[3,4]];
+const T = 48;                                   // tile size in pixels
+
+/* ---- character pictures: one entry per player (null = use the emoji above) ----
+   cell = frame size in pixels   rows = which row of the sheet faces each way
+   d=down u=up l=left r=right    flipRight = mirror the left-facing row for "right"
+   feet = pixel row (inside a frame) where the feet touch the ground          */
+const SKINS = [
+  null,                                                    // Jugador 1 (emoji)
+  {walk:"Walk.png", idle:"Idle.png", portrait:"Portrait.png",   // Jugador 2
+   cell:32, walkFrames:6, idleFrames:4, rows:{d:0, u:1, l:2, r:2}, flipRight:true, feet:26},
+  null                                                     // Jugador 3 (emoji)
+];
+SKINS.forEach(sk => {
+  if (!sk) return;
+  let n = 0; sk.w = new Image(); sk.i = new Image();
+  const done = () => { if (++n === 2) sk.ok = sk.w.naturalWidth > 0 && sk.i.naturalWidth > 0; };
+  sk.w.onload = sk.i.onload = sk.w.onerror = sk.i.onerror = done;
+  sk.w.src = sk.walk; sk.i.src = sk.idle;
+});
+
+/* ============================================================
+   THE MAP — edit it like a picture! Every letter is one tile.
+   Keep every row the same length. Unknown letters become grass.
+   ============================================================ */
+const MAP = [
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "T...........=T...f......................................T",
+  "T........T..=..........f...............................TT",
+  "T....H.fH...=....Hf.H.T.................................T",
+  "T...........=f....T.....f...............................T",
+  "T.......f...=.T....f....................................T",
+  "T=====================================================..T",
+  "T.....T..f..=.......f..T................................T",
+  "T.T.f.......=.ggggggggggg.f.............................T",
+  "T.........f.=.ggggggggggg...............................T",
+  "T..~~~~~~~.T=.ggggggggggg...............................T",
+  "T..~~~~~~~.f=.ggggggggggg...............................T",
+  "T..~~~~~~~..=.ggggggggggg...............................T",
+  "Tf.~~~~~~~..=.ggggggggggg...............................T",
+  "T..~~~~~~~..=.ggggggggggg...............................T",
+  "T.f~~~~~~~..=fgggggggggggT..............................T",
+  "T..~~~~~~~..=......f.T..................................T",
+  "T..f........=.f..T.......f..............................T",
+  "T........f..=T......f...................................T",
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+];
+
+/* ============================================================
+   ART — where each picture lives inside free_pixel_16_woods.png
+   x,y = top-left corner in the PNG   w,h = size (all in pixels)
+   ============================================================ */
+const SHEET = "free_pixel_16_woods.png";
+const SPR = {
+  tree:    {x:275, y:92,  w:28, h:36},
+  pine:    {x:308, y:97,  w:25, h:31},
+  bigtree: {x:275, y:10,  w:59, h:70},
+  rock:    {x:224, y:36,  w:16, h:12},
+  stump:   {x:231, y:80,  w:19, h:16},
+  mushrooms:{x:228,y:70,  w:10, h:9},
+  flowersY:{x:81,  y:84,  w:14, h:10},
+  flowersP:{x:97,  y:84,  w:14, h:10},
+  plant:   {x:225, y:52,  w:13, h:12}
+};
+
+/* ============================================================
+   TILE TYPES — each letter in the map is described here.
+   color  = plain color (used if the picture is missing)
+   ground = [x,y] of a 16x16 floor tile in the PNG
+   deco   = small picture drawn flat on the floor (walkable)
+   obj    = tall picture standing up (trees, rocks...)
+   emoji  = backup picture when there is no art
+   solid:true = cannot walk through     grass:true = monster zone
+   To add a tile: add a line with a NEW letter, then use it in MAP.
+   ============================================================ */
+const GRASS = [48,48], PATH = [112,48], WATER = [208,96];
+const TILES = {
+  ".": {color:"#59c135", ground:GRASS},                                          // pasto
+  "f": {color:"#59c135", ground:GRASS, deco:"flowersY", emoji:"🌼"},            // flores amarillas
+  "F": {color:"#59c135", ground:GRASS, deco:"flowersP", emoji:"🌸"},            // flores rosas
+  "g": {color:"#4fae52", ground:GRASS, deco:"plant", emoji:"🌾", grass:true},   // pasto alto (monstruos)
+  "m": {color:"#59c135", ground:GRASS, deco:"mushrooms", emoji:"🍄"},           // hongos
+  "T": {color:"#59c135", ground:GRASS, obj:"tree", emoji:"🌲", solid:true},     // árbol
+  "P": {color:"#59c135", ground:GRASS, obj:"pine", emoji:"🌲", solid:true},     // pino
+  "B": {color:"#59c135", ground:GRASS, obj:"bigtree", emoji:"🌳", solid:true},  // árbol gigante
+  "r": {color:"#59c135", ground:GRASS, obj:"rock", emoji:"🪨", solid:true},     // roca
+  "s": {color:"#59c135", ground:GRASS, obj:"stump", emoji:"🪵", solid:true},    // tronco
+  "H": {color:"#59c135", ground:GRASS, emoji:"🏠", solid:true},                 // casa (sin arte todavía)
+  "=": {color:"#dba463", ground:PATH},                                          // camino
+  "~": {color:"#249fde", ground:WATER, solid:true}                              // agua
+};
+
+/* ---- map helpers (no need to change) ---- */
+const W = Math.max(...MAP.map(r => r.length)), H = MAP.length;
+const tile = (x,y) => TILES[MAP[y][x]] || TILES["."];
+const blocked = (x,y) => x<0 || y<0 || x>=W || y>=H || !!tile(x,y).solid;
+
+/* ---- load the art, then draw the floor once into a hidden canvas ---- */
+const sheet = new Image();
+const mc = document.createElement("canvas"), mx = mc.getContext("2d");
+const OBJS = [];
+let art = false, ready = false;
+function buildMap(){
+  mc.width = W*T; mc.height = H*T;
+  mx.imageSmoothingEnabled = false;
+  mx.textAlign = "center"; mx.textBaseline = "middle"; mx.font = (T*0.8)+"px serif";
+  const k = T/16;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) {
+    const t = tile(x,y);
+    mx.fillStyle = t.color; mx.fillRect(x*T,y*T,T,T);
+    if (art && t.ground) mx.drawImage(sheet, t.ground[0], t.ground[1], 16, 16, x*T, y*T, T, T);
+    if (art && t.deco) { const s = SPR[t.deco]; mx.drawImage(sheet, s.x, s.y, s.w, s.h, x*T+T/2-s.w*k/2, y*T+T/2-s.h*k/2, s.w*k, s.h*k); }
+    if (art && t.obj) OBJS.push({n:t.obj, x, y});
+    if (t.emoji && !(art && (t.deco || t.obj))) mx.fillText(t.emoji, x*T+T/2, y*T+T/2+3);
+  }
+  ready = true;
+}
+sheet.onload = () => { art = true; buildMap(); };
+sheet.onerror = () => { buildMap(); };
+sheet.src = SHEET;
+
+/* ---- who am I ---- */
+const $ = id => document.getElementById(id);
+let myId; try { myId = localStorage.getItem("mb-id"); } catch(e){}
+if (!myId) { myId = Math.random().toString(36).slice(2)+Date.now().toString(36); try { localStorage.setItem("mb-id", myId); } catch(e){} }
+const ROOM = (location.hash.slice(1).replace(/[^a-z0-9-]/gi,"") || "family").toLowerCase();
+
+firebase.initializeApp(firebaseConfig);
+const ref = firebase.database().ref("rooms/world-"+ROOM);
+let role = null, claiming = false;
+const P = {};   // drawn state per slot: x,y (target) and dx,dy (smoothed)
+
+function claim(){
+  if (claiming) return; claiming = true;
+  ref.child("players").transaction(pl => {
+    pl = pl || {};
+    if (SLOTS.some(k => pl[k] && pl[k].id === myId)) return;
+    const k = SLOTS.find(s => !pl[s]); if (!k) return;
+    const sp = SPAWN[SLOTS.indexOf(k)];
+    pl[k] = {id:myId, x:sp[0], y:sp[1]};
+    return pl;
+  }).then(() => { claiming = false; }, () => { claiming = false; });
+}
+
+ref.child("players").on("value", snap => {
+  const pl = snap.val() || {};
+  role = SLOTS.find(k => pl[k] && pl[k].id === myId) || null;
+  if (!role && SLOTS.some(k => !pl[k])) claim();
+  SLOTS.forEach(k => {
+    const d = pl[k];
+    if (!d) { delete P[k]; return; }
+    if (!P[k]) P[k] = {x:d.x, y:d.y, dx:d.x, dy:d.y, face:"d"};
+    if (k !== role) {
+      const ddx = d.x - P[k].x, ddy = d.y - P[k].y;
+      if (ddx || ddy) P[k].face = Math.abs(ddx) >= Math.abs(ddy) ? (ddx > 0 ? "r" : "l") : (ddy > 0 ? "d" : "u");
+      P[k].x = d.x; P[k].y = d.y;
+    }
+  });
+  const i = SLOTS.indexOf(role);
+  const sk = SKINS[i];
+  $("who").innerHTML = role ? "Eres " + (sk && sk.portrait
+    ? '<img src="'+sk.portrait+'" onerror="this.remove()" style="height:30px;vertical-align:middle;image-rendering:pixelated"> '
+    : CHARS[i]+" ") + NAMES[i] : "Sala llena 👀";
+}, err => { $("who").textContent = "Sin conexión 😕"; });
+
+/* ---- walking ---- */
+const DIR = {u:[0,-1], d:[0,1], l:[-1,0], r:[1,0]};
+let held = null, lastStep = 0, toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = "none"; }, 2800);
+}
+function step(d){
+  if (!role || !P[role]) return;
+  const me = P[role], nx = me.x + DIR[d][0], ny = me.y + DIR[d][1];
+  me.face = d;
+  if (blocked(nx,ny)) return;
+  me.x = nx; me.y = ny;
+  ref.child("players/"+role).update({x:nx, y:ny});
+  if (tile(nx,ny).grass && Math.random() < 0.1) toast("¡Apareció un monstruo salvaje! 🐾 (el combate llega en la etapa 2)");
+}
+
+document.querySelectorAll(".pad button").forEach(b => {
+  const d = b.dataset.d;
+  b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); held = d; lastStep = 0; });
+  ["pointerup","pointercancel"].forEach(ev => b.addEventListener(ev, () => { if (held === d) held = null; }));
+});
+const KEYS = {ArrowUp:"u",w:"u",W:"u",ArrowDown:"d",s:"d",S:"d",ArrowLeft:"l",a:"l",A:"l",ArrowRight:"r",d:"r",D:"r"};
+addEventListener("keydown", e => { const d = KEYS[e.key]; if (d) { e.preventDefault(); held = d; } });
+addEventListener("keyup", e => { if (KEYS[e.key] === held) held = null; });
+$("reset").addEventListener("click", () => {
+  if (confirm("¿Reiniciar la sala? Todos volverán al inicio.")) ref.child("players").set(null);
+});
+
+/* ---- drawing ---- */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let vw = 0, vh = 0, dpr = 1;
+function resize(){
+  dpr = window.devicePixelRatio || 1; vw = cv.clientWidth; vh = cv.clientHeight;
+  cv.width = vw*dpr; cv.height = vh*dpr;
+}
+function draw(){
+  if (!ready) return;
+  const me = P[role] || P[SLOTS.find(k => P[k])] || {dx:SPAWN[0][0], dy:SPAWN[0][1]};
+  const cx = Math.max(0, Math.min(W*T-vw, me.dx*T+T/2-vw/2));
+  const cy = Math.max(0, Math.min(H*T-vh, me.dy*T+T/2-vh/2));
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#59c135"; ctx.fillRect(0,0,vw,vh);
+  ctx.drawImage(mc, -cx, -cy);
+  const sc = T/16, list = [];
+  for (const o of OBJS) {
+    const bx = o.x*T+T/2-cx, by = (o.y+1)*T-cy;
+    if (bx < -160 || bx > vw+160 || by < -10 || by > vh+260) continue;
+    list.push({z:(o.y+1)*T, f:() => {
+      const s = SPR[o.n];
+      ctx.drawImage(sheet, s.x, s.y, s.w, s.h, Math.round(bx-s.w*sc/2), Math.round(by-s.h*sc+4), s.w*sc, s.h*sc);
+    }});
+  }
+  SLOTS.filter(key => P[key]).forEach(key => {
+    const p = P[key], px = p.dx*T+T/2-cx, py = p.dy*T+T/2-cy;
+    list.push({z:(p.dy+1)*T+1, f:() => {
+      ctx.fillStyle = key === role ? "rgba(255,210,63,.9)" : "rgba(35,48,90,.25)";
+      ctx.beginPath(); ctx.ellipse(px, py+T*0.32, T*0.36, T*0.14, 0, 0, Math.PI*2); ctx.fill();
+      const idx = SLOTS.indexOf(key), sk = SKINS[idx];
+      if (sk && sk.ok) {
+        const moving = Math.hypot(p.x-p.dx, p.y-p.dy) > 0.04, now = performance.now();
+        const fr = moving ? Math.floor(now/85) % sk.walkFrames : Math.floor(now/250) % sk.idleFrames;
+        const face = p.face || "d", c = sk.cell;
+        ctx.save();
+        ctx.translate(Math.round(px), Math.round(py + T*0.38 - sk.feet*sc));
+        if (sk.flipRight && face === "r") ctx.scale(-1, 1);
+        ctx.drawImage(moving ? sk.w : sk.i, fr*c, sk.rows[face]*c, c, c, -c*sc/2, 0, c*sc, c*sc);
+        ctx.restore();
+      } else {
+        ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = (T*0.85)+"px serif";
+        ctx.fillText(CHARS[idx], px, py);
+      }
+    }});
+  });
+  list.sort((a,b) => a.z - b.z).forEach(it => it.f());
+}
+function loop(t){
+  if (cv.clientWidth !== vw || cv.clientHeight !== vh) resize();
+  if (held && t - lastStep > 150) { lastStep = t; step(held); }
+  for (const k in P) { const p = P[k]; p.dx += (p.x-p.dx)*0.35; p.dy += (p.y-p.dy)*0.35; }
+  draw(); requestAnimationFrame(loop);
+}
+resize(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
