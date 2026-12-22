@@ -14,9 +14,9 @@ const ENEMIES = {
   murcielago: {name:"Murciélago", hp:26, atk:[5,9], weight:3, src:"en_murcielago.png", w:63, h:90},
   slime: {name:"Slime de agua", hp:36, atk:[4,8], weight:3, src:"en_slime.png", w:86, h:80},
   cangrejo: {name:"Cangrejo", hp:42, atk:[6,10], weight:2, src:"en_cangrejo.png", w:107, h:75},
-  lobo: {name:"Lobo", hp:50, atk:[7,12], weight:2, src:"en_lobo.png", w:152, h:80},
-  goblin: {name:"Goblin", hp:48, atk:[8,13], weight:2, src:"en_goblin.png", w:143, h:120},
-  troll: {name:"Troll", hp:90, atk:[10,16], weight:1, src:"en_troll.png", w:139, h:150},
+  lobo: {name:"Lobo", hp:90, atk:[7,12], weight:2, src:"en_lobo.png", w:152, h:80},
+  goblin: {name:"Goblin", hp:120, atk:[8,13], weight:2, src:"en_goblin.png", w:143, h:120},
+  troll: {name:"Troll", hp:150, atk:[25,16], weight:1, src:"en_troll.png", w:139, h:150},
 };
 
 /* ---- ayudas ---- */
