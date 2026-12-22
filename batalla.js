@@ -20,13 +20,13 @@ const DEF_PCT   = 4, DEF_CAP = 60;   // 1 punto de Defensa = -4% de daño (máxi
 /* hp = vida con 1 jugador (sube si hay más)   atk = daño mínimo y máximo
    weight = qué tan seguido aparece   xp = experiencia que da            src/w/h = imagen y tamaño */
 const ENEMIES = {
-  rata: {name:"Rata", hp:28, atk:[4,8], weight:4, xp:5, src:"en_rata.png", w:131, h:70},
-  murcielago: {name:"Murciélago", hp:26, atk:[5,9], weight:3, xp:10, src:"en_murcielago.png", w:63, h:90},
-  slime: {name:"Slime de agua", hp:36, atk:[4,8], weight:3, xp:25, src:"en_slime.png", w:86, h:80},
-  cangrejo: {name:"Cangrejo", hp:42, atk:[6,10], weight:2, xp:15, src:"en_cangrejo.png", w:107, h:75},
-  lobo: {name:"Lobo", hp:50, atk:[7,12], weight:2, xp:50, src:"en_lobo.png", w:152, h:80},
-  goblin: {name:"Goblin", hp:48, atk:[8,13], weight:2, xp:75, src:"en_goblin.png", w:143, h:120},
-  troll: {name:"Troll", hp:90, atk:[10,16], weight:1, xp:100, src:"en_troll.png", w:139, h:150},
+  rata: {name:"Rata", hp:28, atk:[14,16], weight:4, xp:5, src:"en_rata.png", w:131, h:70},
+  murcielago: {name:"Murciélago", hp:26, atk:[10,13], weight:3, xp:10, src:"en_murcielago.png", w:63, h:90},
+  slime: {name:"Slime de agua", hp:36, atk:[12,25], weight:3, xp:25, src:"en_slime.png", w:86, h:80},
+  cangrejo: {name:"Cangrejo", hp:42, atk:[16,25], weight:2, xp:15, src:"en_cangrejo.png", w:107, h:75},
+  lobo: {name:"Lobo", hp:50, atk:[13,20], weight:2, xp:50, src:"en_lobo.png", w:152, h:80},
+  goblin: {name:"Goblin", hp:48, atk:[7,25], weight:2, xp:75, src:"en_goblin.png", w:143, h:120},
+  troll: {name:"Troll", hp:90, atk:[10,35], weight:1, xp:100, src:"en_troll.png", w:139, h:150},
 };
 
 /* ---- ayudas ---- */
