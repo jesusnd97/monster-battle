@@ -219,7 +219,7 @@ ref.child("players").on("value", snap => {
 }, err => { $("who").textContent = "Sin conexión 😕"; });
 
 /* ---- walking ---- */
-const DIR = {u:[0,-1], d:[0,1], l:[-1,0], r:[1,0]};
+const DIR = {u:[0,-1], d:[0,1], l:[1,0], r:[-1,0]};
 let held = null, lastStep = 0, toastTimer;
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.style.display = "block";
