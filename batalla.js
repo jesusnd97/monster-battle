@@ -32,16 +32,16 @@ const LOOT = {                                            // monedas que suelta 
 /* hp = vida con 1 jugador (sube si hay más)   atk = daño mínimo y máximo
    weight = qué tan seguido aparece   xp = experiencia que da            src/w/h = imagen y tamaño */
 const ENEMIES = {
-  rata: {name:"Rata", hp:28, atk:[4,8], weight:4, xp:5, src:"en_rata.png", w:131, h:70},
+  rata: {name:"Rata", hp:90, atk:[4,30], weight:4, xp:5, src:"en_rata.png", w:131, h:70},
   murcielago: {name:"Murciélago", hp:26, atk:[5,9], weight:3, xp:10, src:"en_murcielago.png", w:63, h:90},
   slime: {name:"Slime de agua", hp:36, atk:[4,8], weight:3, xp:25, src:"en_slime.png", w:86, h:80},
   cangrejo: {name:"Cangrejo", hp:42, atk:[6,10], weight:2, xp:15, src:"en_cangrejo.png", w:107, h:75},
   lobo: {name:"Lobo", hp:50, atk:[7,12], weight:2, xp:50, src:"en_lobo.png", w:152, h:80},
   goblin: {name:"Goblin", hp:48, atk:[8,13], weight:2, xp:75, src:"en_goblin.png", w:143, h:120},
   troll: {name:"Troll", hp:90, atk:[10,16], weight:1, xp:100, src:"en_troll.png", w:139, h:150},
-  esqueleto: {name:"Esqueleto", hp:40, atk:[7,11], weight:3, xp:20, src:"en_esqueleto.png", w:125, h:130},
-  zombi:     {name:"Zombi",     hp:55, atk:[8,12], weight:3, xp:30, emoji:"🧟", w:110, h:110},   // sin imagen todavía
-  fantasma:  {name:"Fantasma",  hp:34, atk:[6,12], weight:3, xp:25, emoji:"👻", w:110, h:110},
+  esqueleto: {name:"Esqueleto", hp:140, atk:[16,45], weight:3, xp:20, src:"en_esqueleto.png", w:125, h:130},
+  zombi:     {name:"Zombi",     hp:155, atk:[20,35], weight:3, xp:30, emoji:"🧟", w:110, h:110},   // sin imagen todavía
+  fantasma:  {name:"Fantasma",  hp:190, atk:[13,30], weight:3, xp:25, emoji:"👻", w:110, h:110},
 };
 
 /* ---- ayudas ---- */
