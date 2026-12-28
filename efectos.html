@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Efectos</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:12px;background:#23305a;color:#fff}
+ input{width:54px;font-size:16px;padding:2px}button{font-size:15px;margin:2px;padding:6px 10px;border-radius:8px;border:0;background:#ffd23f;font-weight:700}
+ .row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.box{background:#34437a;border-radius:10px;padding:6px;text-align:center;font-size:13px}
+ .fx{width:96px;height:96px;image-rendering:pixelated;background-repeat:no-repeat;background-size:3456px 1248px}
+ #sheet{overflow:auto;max-width:100%;border-radius:8px}canvas{display:block;image-rendering:pixelated}code{background:#34437a;padding:2px 6px;border-radius:6px}
+</style></head><body>
+<h2>Efectos del juego</h2>
+<p>Las animaciones se escogen por <b>x</b> (columna), <b>y</b> (fila) y <b>n</b> (cuántos cuadros). Toca la hoja de abajo para poner x e y, o usa los botones.</p>
+<div id="presets"></div>
+<p>x <input id="x" type="number" value="10"> y <input id="y" type="number" value="8"> n <input id="n" type="number" value="3"></p>
+<p>Para el juego usa: <code id="out"></code></p>
+<div class="row" id="prev"></div>
+<p>Hoja de efectos (fuego). Cada cuadro tiene su columna y fila. <b>Toca uno</b>:</p>
+<div id="sheet"><canvas id="cv"></canvas></div>
+<script>
+const SH = {"🔥 fuego":"Fire_Effect_and_Bullet_16x16.png","💧 agua":"Water_Effect_and_Bullet_16x16.png","🍃 naturaleza":"Green_Effect_and_Bullet_16x16.png","🌑 sombras":"Purple_Effect_and_Bullet_16x16.png"};
+const FXA = {hit:[10,8,3], ring:[14,5,4], swirl:[14,4,4], burst:[30,0,6], seal:[14,12,4]};      // las que usa el juego ahora
+const $ = id => document.getElementById(id), S = 6;
+$("presets").innerHTML = Object.keys(FXA).map(k => '<button data-k="'+k+'">'+k+'</button>').join("");
+$("prev").innerHTML = Object.keys(SH).map(k => '<div class="box"><div class="fx" data-s="'+SH[k]+'" style="background-image:url('+SH[k]+')"></div>'+k+'</div>').join("");
+function vals(){ return [+$("x").value, +$("y").value, Math.max(1, +$("n").value)]; }
+function upd(){ const v = vals(); $("out").textContent = "{x:"+v[0]+", y:"+v[1]+", n:"+v[2]+"}"; }
+let i = 0; setInterval(() => { const v = vals(); i++; document.querySelectorAll(".fx").forEach(d => { d.style.backgroundPosition = (-(v[0] + i % v[2])*16*S)+"px "+(-v[1]*16*S)+"px"; }); }, 130);
+["x","y","n"].forEach(id => $(id).oninput = upd); upd();
+$("presets").onclick = e => { const k = e.target.dataset.k; if (!k) return; [$("x").value, $("y").value, $("n").value] = FXA[k]; upd(); };
+const img = new Image(); img.src = SH["🔥 fuego"];
+img.onload = () => {
+  const z = 3, c = $("cv"), g = c.getContext("2d"); c.width = img.width*z; c.height = img.height*z;
+  g.fillStyle = "#4a5070"; g.fillRect(0,0,c.width,c.height); g.imageSmoothingEnabled = false; g.drawImage(img,0,0,c.width,c.height);
+  g.strokeStyle = "rgba(255,255,255,.25)"; g.fillStyle = "#ffe14a"; g.font = "10px sans-serif";
+  for (let cx = 0; cx < img.width/16; cx++) for (let cy = 0; cy < img.height/16; cy++) { g.strokeRect(cx*16*z, cy*16*z, 16*z, 16*z); g.fillText(cx+","+cy, cx*16*z+2, cy*16*z+10); }
+  c.onclick = ev => { const r = c.getBoundingClientRect(); $("x").value = Math.floor((ev.clientX-r.left)*(c.width/r.width)/(16*z)); $("y").value = Math.floor((ev.clientY-r.top)*(c.height/r.height)/(16*z)); upd(); };
+};
+</script></body></html>
