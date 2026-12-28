@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Revisar archivos</title>
+<style>body{font-family:system-ui,sans-serif;margin:14px;background:#23305a;color:#fff}li{margin:3px 0;list-style:none}.ok{color:#7dff9b}.no{color:#ff8a8a;font-weight:700}h3{margin:16px 0 4px}</style></head><body>
+<h2>🔎 Revisar archivos del juego</h2><p>Esta página busca cada archivo que usa el juego. Todo debe salir con ✅.</p><div id="out"></div>
+<script>
+const IMGS = {
+ "Mapas":["free_pixel_16_woods.png","ground_tileset.png","interior_farm_tileset.png","interior_walls_16x32.png","water_tileset_animated.png","tall_grass_a.png","tall_grass_b.png","bush_green.png","bush_round.png","bush_flowers_yellow.png"],
+ "Personajes":["elder_walk.png","elder_idle.png","elder_portrait.png","Walk.png","Idle.png","Portrait.png","priestess_walk.png","priestess_idle.png","priestess_portrait.png","innkeeper_idle.png","innkeeper_wave.png"],
+ "Monstruos":["en_rata.png","en_murcielago.png","en_slime.png","en_cangrejo.png","en_lobo.png","en_goblin.png","en_troll.png","en_esqueleto.png"],
+ "Objetos":["spritesheet_16x16.png","chest_open.png","pot_blue.png","pot_clay.png","carrot.png","corn.png","corn_1.png","pumpkin.png","sunflower.png","tomato.png","cabbage.png"],
+ "Efectos":["Fire_Effect_and_Bullet_16x16.png","Water_Effect_and_Bullet_16x16.png","Green_Effect_and_Bullet_16x16.png","Purple_Effect_and_Bullet_16x16.png"]};
+const out = document.getElementById("out"); let bad = 0;
+for (const g in IMGS) { out.insertAdjacentHTML("beforeend","<h3>"+g+"</h3><ul id='g_"+g+"'></ul>"); IMGS[g].forEach(f => {
+  const li = document.createElement("li"); li.textContent = "⏳ "+f; document.getElementById("g_"+g).appendChild(li);
+  const im = new Image(); im.onload = () => { li.className = "ok"; li.textContent = "✅ "+f; };
+  im.onerror = () => { bad++; li.className = "no"; li.textContent = "❌ FALTA: "+f+" (revisa mayúsculas y que esté junto a explorar.html)"; }; im.src = f+"?r="+Date.now(); }); }
+out.insertAdjacentHTML("beforeend","<h3>Programas</h3><ul id='g_js'></ul>");
+const js = document.getElementById("g_js"), add = (cls,t) => js.insertAdjacentHTML("beforeend","<li class='"+cls+"'>"+t+"</li>");
+Promise.all(["explorar.html","mapas.js","objetos.js","batalla.js"].map(f => fetch(f+"?r="+Date.now(),{cache:"no-store"}).then(r => r.ok ? r.text() : Promise.reject(f)).catch(() => null))).then(([ex,ma,ob,ba]) => {
+  [["explorar.html",ex],["mapas.js",ma],["objetos.js",ob],["batalla.js",ba]].forEach(([n,t]) => add(t ? "ok" : "no", (t ? "✅ " : "❌ FALTA: ")+n));
+  const v = ba && (ba.match(/BATALLA_VERSION = (\d+)/)||[])[1], l = ex && (ex.match(/batalla\.js\?v=(\d+)/)||[])[1];
+  add(v ? "ok" : "no", (v ? "✅" : "❌")+" versión de batalla.js: "+(v||"vieja (sube la nueva)"));
+  add(l && l === v ? "ok" : "no", (l && l === v ? "✅" : "❌")+" explorar.html carga la versión: "+(l||"vieja (sube el nuevo explorar.html)"));
+});
+</script></body></html>
