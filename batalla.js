@@ -81,15 +81,15 @@ const LOOT = {
    hp = vida con 1 jugador (sube si hay más)   atk = daño mínimo y máximo
    weight = qué tan seguido aparece   xp = experiencia que da            src/w/h = imagen y tamaño */
 const ENEMIES = {
-  rata: {name:"Rata", hp:28, atk:[4,8], weight:4, xp:5, src:"en_rata.png", w:131, h:70, sp:{name:"Mordida infecciosa", type:"heavy", mult:1.7, el:"green", k:"swirl"}},
-  murcielago: {name:"Murciélago", hp:26, atk:[5,9], weight:3, xp:10, src:"en_murcielago.png", w:63, h:90, sp:{name:"Chillido sónico", type:"aoe", mult:0.7, el:"purple", k:"ring"}},
-  slime: {name:"Slime de agua", hp:36, atk:[4,8], weight:3, xp:25, src:"en_slime.png", w:86, h:80, sp:{name:"Oleada viscosa", type:"aoe", mult:0.7, el:"water", k:"ring"}},
-  cangrejo: {name:"Cangrejo", hp:42, atk:[6,10], weight:2, xp:15, src:"en_cangrejo.png", w:107, h:75, sp:{name:"Pinzazo brutal", type:"heavy", mult:1.8, el:"water", k:"hit"}},
-  lobo: {name:"Lobo", hp:50, atk:[7,12], weight:2, xp:50, src:"en_lobo.png", w:152, h:80, sp:{name:"Aullido salvaje", type:"aoe", mult:0.75, el:"purple", k:"swirl"}},
-  goblin: {name:"Goblin", hp:48, atk:[8,13], weight:2, xp:75, src:"en_goblin.png", w:143, h:120, sp:{name:"Puñalada traicionera", type:"heavy", mult:1.9, el:"green", k:"hit"}},
-  troll: {name:"Troll", hp:90, atk:[10,16], weight:1, xp:100, src:"en_troll.png", w:139, h:150, sp:{name:"Terremoto", type:"aoe", mult:0.85, el:"fire", k:"burst"}},
-  esqueleto: {name:"Esqueleto", hp:40, atk:[7,11], weight:3, xp:20, src:"en_esqueleto.png", w:125, h:130, sp:{name:"Tajo maldito", type:"drain", mult:1.1, el:"purple", k:"swirl"}},
-  zombi:     {name:"Zombi",     hp:55, atk:[8,12], weight:3, xp:30, emoji:"🧟", w:110, h:110, sp:{name:"Mordida podrida", type:"drain", mult:1.0, el:"green", k:"swirl"}},   // sin imagen todavía
+  rata: {name:"Rata", hp:28, atk:[4,8], weight:4, xp:5, src:"en_rata.png", w:131, h:70, res:{fire:0.5, water:1.5}, sp:{name:"Mordida infecciosa", type:"heavy", mult:1.7, el:"green", k:"swirl"}},
+  murcielago: {name:"Murciélago", hp:26, atk:[5,9], weight:3, xp:10, src:"en_murcielago.png", w:63, h:90, res:{fire:0.5, water:1.5}, sp:{name:"Chillido sónico", type:"aoe", mult:0.7, el:"purple", k:"ring"}},
+  slime: {name:"Slime de agua", hp:36, atk:[4,8], weight:3, xp:25, src:"en_slime.png", w:86, h:80, res:{green:0.5, water:1.5}, sp:{name:"Oleada viscosa", type:"aoe", mult:0.7, el:"water", k:"ring"}},
+  cangrejo: {name:"Cangrejo", hp:42, atk:[6,10], weight:2, xp:15, src:"en_cangrejo.png", w:107, h:75, res:{water:0.5, fire:1.5}, sp:{name:"Pinzazo brutal", type:"heavy", mult:1.8, el:"water", k:"hit"}},
+  lobo: {name:"Lobo", hp:50, atk:[7,12], weight:2, xp:50, src:"en_lobo.png", w:152, h:80, res:{fire:0.5, water:1.5},sp:{name:"Aullido salvaje", type:"aoe", mult:0.75, el:"purple", k:"swirl"}},
+  goblin: {name:"Goblin", hp:48, atk:[8,13], weight:2, xp:75, src:"en_goblin.png", w:143, h:120, res:{fire:0.5, water:1.5},sp:{name:"Puñalada traicionera", type:"heavy", mult:1.9, el:"green", k:"hit"}},
+  troll: {name:"Troll", hp:90, atk:[10,16], weight:1, xp:100, src:"en_troll.png", w:139, h:150, res:{fire:0.5, water:1.5},sp:{name:"Terremoto", type:"aoe", mult:0.85, el:"fire", k:"burst"}},
+  esqueleto: {name:"Esqueleto", hp:40, atk:[7,11], weight:3, xp:20, src:"en_esqueleto.png", w:125, h:130, res:{fire:0.5, water:1.5},sp:{name:"Tajo maldito", type:"drain", mult:1.1, el:"purple", k:"swirl"}},
+  zombi:     {name:"Zombi",     hp:55, atk:[8,12], weight:3, xp:30, emoji:"🧟", w:110, h:110, res:{fire:0.5, water:1.5},sp:{name:"Mordida podrida", type:"drain", mult:1.0, el:"green", k:"swirl"}},   // sin imagen todavía
   fantasma:  {name:"Fantasma",  hp:34, atk:[6,12], weight:3, xp:25, emoji:"👻", w:110, h:110, sp:{name:"Grito espectral", type:"aoe", mult:0.8, el:"purple", k:"seal"}},
 };
 
